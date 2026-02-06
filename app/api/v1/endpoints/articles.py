@@ -1,8 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, Security, status as http_status
+from fastapi import APIRouter, Depends, HTTPException, status as http_status
 from sqlalchemy.orm import Session
 
-from app.api.deps import api_key_header, get_admin_api_key, get_db
-from app.core.security import is_admin_api_key
+from app.api.deps import get_db
 from app.crud import article as crud_article
 from app.models.article import ArticleStatus
 from app.schemas.article import ArticleCreate, ArticleList, ArticleOut, ArticleUpdate
@@ -16,23 +15,11 @@ MAX_LIMIT = 100
 def list_articles(
     *,
     db: Session = Depends(get_db),
-    api_key: str | None = Security(api_key_header),
     status: ArticleStatus | None = None,
     tag: str | None = None,
     skip: int = 0,
     limit: int = 20,
 ) -> ArticleList:
-    is_admin = is_admin_api_key(api_key)
-
-    if status and status != ArticleStatus.published and not is_admin:
-        raise HTTPException(
-            status_code=http_status.HTTP_403_FORBIDDEN,
-            detail="Admin API key required for non-published articles",
-        )
-
-    if not is_admin:
-        status = ArticleStatus.published
-
     skip = max(skip, 0)
     limit = min(max(limit, 1), MAX_LIMIT)
 
@@ -51,13 +38,9 @@ def get_article(
     *,
     slug: str,
     db: Session = Depends(get_db),
-    api_key: str | None = Security(api_key_header),
 ) -> ArticleOut:
     article = crud_article.get_article_by_slug(db, slug)
     if not article:
-        raise HTTPException(status_code=http_status.HTTP_404_NOT_FOUND, detail="Article not found")
-
-    if article.status != ArticleStatus.published and not is_admin_api_key(api_key):
         raise HTTPException(status_code=http_status.HTTP_404_NOT_FOUND, detail="Article not found")
 
     return article
@@ -67,7 +50,6 @@ def get_article(
 def create_article(
     *,
     db: Session = Depends(get_db),
-    _: str = Depends(get_admin_api_key),
     article_in: ArticleCreate,
 ) -> ArticleOut:
     return crud_article.create_article(db, article_in)
@@ -77,7 +59,6 @@ def create_article(
 def update_article(
     *,
     db: Session = Depends(get_db),
-    _: str = Depends(get_admin_api_key),
     slug: str,
     article_in: ArticleUpdate,
 ) -> ArticleOut:
@@ -92,7 +73,6 @@ def update_article(
 def delete_article(
     *,
     db: Session = Depends(get_db),
-    _: str = Depends(get_admin_api_key),
     slug: str,
 ) -> None:
     article = crud_article.get_article_by_slug(db, slug)
