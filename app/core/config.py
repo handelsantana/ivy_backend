@@ -1,5 +1,17 @@
+import os
+
 from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _is_railway() -> bool:
+    return any(
+        os.getenv(var)
+        for var in ("RAILWAY_ENVIRONMENT", "RAILWAY_PROJECT_ID", "RAILWAY_SERVICE_ID")
+    )
+
+
+ENV_FILE = None if _is_railway() else ".env"
 
 
 def _normalize_database_url(url: str) -> str:
@@ -16,7 +28,7 @@ def _normalize_database_url(url: str) -> str:
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=ENV_FILE,
         env_ignore_empty=True,
         extra="ignore",
     )
@@ -43,7 +55,12 @@ class Settings(BaseSettings):
     @field_validator("DATABASE_URL")
     @classmethod
     def normalize_database_url(cls, value: str) -> str:
-        return _normalize_database_url(value)
+        normalized = _normalize_database_url(value)
+        if _is_railway() and ("localhost" in normalized or "@db:" in normalized):
+            raise ValueError(
+                "DATABASE_URL aponta para localhost/db. Defina a URL do PostgreSQL do Railway."
+            )
+        return normalized
 
     @property
     def cors_origins_list(self) -> list[str]:
