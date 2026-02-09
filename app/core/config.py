@@ -1,5 +1,17 @@
-from pydantic import Field
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _normalize_database_url(url: str) -> str:
+    if not url:
+        return url
+    if url.startswith("postgresql+"):
+        return url
+    if url.startswith("postgresql://"):
+        return f"postgresql+psycopg://{url[len('postgresql://'):]}"
+    if url.startswith("postgres://"):
+        return f"postgresql+psycopg://{url[len('postgres://'):]}"
+    return url
 
 
 class Settings(BaseSettings):
@@ -13,12 +25,25 @@ class Settings(BaseSettings):
     API_V1_STR: str = "/api/v1"
     ENVIRONMENT: str = "development"
 
-    DATABASE_URL: str = "postgresql+psycopg://ivy:ivy@db:5432/ivy"
+    DATABASE_URL: str = Field(
+        default="postgresql+psycopg://ivy:ivy@localhost:5432/ivy",
+        validation_alias=AliasChoices(
+            "DATABASE_URL",
+            "POSTGRES_URL",
+            "POSTGRESQL_URL",
+            "DATABASE_PUBLIC_URL",
+        ),
+    )
     ADMIN_API_KEY: str = "change-me"
 
     ENABLE_SCALAR: bool = True
     SCALAR_PROXY_URL: str = "https://proxy.scalar.com"
     CORS_ORIGINS: str = Field(default="")
+
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def normalize_database_url(cls, value: str) -> str:
+        return _normalize_database_url(value)
 
     @property
     def cors_origins_list(self) -> list[str]:
