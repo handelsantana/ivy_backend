@@ -5,3 +5,4 @@ alembic
 pydantic-settings
 psycopg[binary]
 scalar-fastapi
+boto3

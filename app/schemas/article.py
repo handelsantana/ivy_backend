@@ -12,7 +12,6 @@ class ArticleBase(BaseModel):
     slug: str | None = None
     content: str
     summary: str | None = None
-    cover_image_url: str | None = None
     status: ArticleStatus = ArticleStatus.draft
     published_at: datetime | None = None
     author: str | None = None
@@ -20,7 +19,7 @@ class ArticleBase(BaseModel):
 
 
 class ArticleCreate(ArticleBase):
-    pass
+    cover_image_key: str | None = None
 
 
 class ArticleUpdate(BaseModel):
@@ -28,7 +27,7 @@ class ArticleUpdate(BaseModel):
     slug: str | None = None
     content: str | None = None
     summary: str | None = None
-    cover_image_url: str | None = None
+    cover_image_key: str | None = None
     status: ArticleStatus | None = None
     published_at: datetime | None = None
     author: str | None = None
@@ -41,6 +40,7 @@ class ArticleOut(ArticleBase):
     id: int
     created_at: datetime
     updated_at: datetime
+    cover_image_url: str | None = None
 
 
 class ArticleList(BaseModel):

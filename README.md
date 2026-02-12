@@ -62,3 +62,5 @@ X-API-Key: <your_admin_key>
 - `tags` are stored as JSON for flexibility.
 - `published_at` is auto-set when status becomes `published`.
 - CORS can be configured with `CORS_ORIGINS` as a comma-separated list.
+- Cover images are stored as S3 object keys; the API returns a presigned URL on read.
+- S3 settings: `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PRESIGN_EXPIRES_SECONDS`.

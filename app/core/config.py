@@ -51,6 +51,12 @@ class Settings(BaseSettings):
     ENABLE_SCALAR: bool = True
     SCALAR_PROXY_URL: str = "https://proxy.scalar.com"
     CORS_ORIGINS: str = Field(default="")
+    S3_ENDPOINT: str = "https://gb-lon-1.linodeobjects.com"
+    S3_REGION: str = "us-east-1"
+    S3_BUCKET: str = "ivy-magazine"
+    S3_ACCESS_KEY_ID: str = "ZS4OJGL5HZ60IRNGBTM6"
+    S3_SECRET_ACCESS_KEY: str = "I5f72Wef1dHEdjK9dA9FN4nx91p41hGKb4HkmjrZ"
+    S3_PRESIGN_EXPIRES_SECONDS: int = 600
 
     @field_validator("DATABASE_URL")
     @classmethod

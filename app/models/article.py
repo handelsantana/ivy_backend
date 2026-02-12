@@ -25,7 +25,7 @@ class Article(Base):
     slug: Mapped[str] = mapped_column(String(255), nullable=False, unique=True, index=True)
     content: Mapped[str] = mapped_column(Text, nullable=False)
     summary: Mapped[str | None] = mapped_column(Text, nullable=True)
-    cover_image_url: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    cover_image_key: Mapped[str | None] = mapped_column(String(1024), nullable=True)
     status: Mapped[ArticleStatus] = mapped_column(
         Enum(ArticleStatus, name="article_status"),
         default=ArticleStatus.draft,
