@@ -6,3 +6,5 @@ pydantic-settings
 psycopg[binary]
 scalar-fastapi
 boto3
+pytest
+httpx
