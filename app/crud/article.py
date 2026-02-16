@@ -34,13 +34,22 @@ def _unique_slug(db: Session, base_slug: str, exclude_id: int | None = None) -> 
 def list_articles(
     db: Session,
     *,
+    author_id: str | None,
     status: ArticleStatus | None,
     tag: str | None,
     skip: int,
     limit: int,
+    published_only: bool = False,
 ) -> tuple[list[Article], int]:
     query = select(Article)
     count_query = select(func.count()).select_from(Article)
+
+    if author_id:
+        query = query.where(Article.author_id == author_id)
+        count_query = count_query.where(Article.author_id == author_id)
+    elif published_only:
+        query = query.where(Article.status == ArticleStatus.published)
+        count_query = count_query.where(Article.status == ArticleStatus.published)
 
     if status is not None:
         query = query.where(Article.status == status)
@@ -58,17 +67,46 @@ def list_articles(
     return items, total
 
 
+def get_article_by_id(db: Session, article_id: int) -> Article | None:
+    return db.get(Article, article_id)
+
+
 def get_article_by_slug(db: Session, slug: str) -> Article | None:
     return db.scalars(select(Article).where(Article.slug == slug)).first()
 
 
-def create_article(db: Session, obj_in: ArticleCreate) -> Article:
+def get_article_by_ref(db: Session, article_ref: str) -> Article | None:
+    if article_ref.isdigit():
+        return get_article_by_id(db, int(article_ref))
+    return get_article_by_slug(db, article_ref)
+
+
+def get_owned_article(db: Session, *, article_ref: str, author_id: str) -> Article | None:
+    query = select(Article).where(Article.author_id == author_id)
+
+    if article_ref.isdigit():
+        query = query.where(Article.id == int(article_ref))
+    else:
+        query = query.where(Article.slug == article_ref)
+
+    return db.scalars(query).first()
+
+
+def create_article(
+    db: Session,
+    *,
+    obj_in: ArticleCreate,
+    author_id: str,
+    source: str,
+) -> Article:
     data = obj_in.model_dump()
     base_slug = data.get("slug") or _slugify(data["title"])
     data["slug"] = _unique_slug(db, base_slug)
-
-    if data.get("status") == ArticleStatus.published and not data.get("published_at"):
-        data["published_at"] = datetime.now(timezone.utc)
+    data["status"] = ArticleStatus.draft
+    data["published_at"] = None
+    data["author_id"] = author_id
+    data["source"] = source
+    data["author"] = data.get("author") or author_id
 
     article = Article(**data)
     db.add(article)
@@ -79,20 +117,24 @@ def create_article(db: Session, obj_in: ArticleCreate) -> Article:
 
 def update_article(db: Session, db_obj: Article, obj_in: ArticleUpdate) -> Article:
     data = obj_in.model_dump(exclude_unset=True)
-
-    if "slug" in data and data["slug"]:
-        data["slug"] = _unique_slug(db, data["slug"], exclude_id=db_obj.id)
-
-    if "tags" in data and data["tags"] is None:
-        data["tags"] = []
-
-    if data.get("status") == ArticleStatus.published and not data.get("published_at"):
-        if not db_obj.published_at:
-            data["published_at"] = datetime.now(timezone.utc)
-
     for field, value in data.items():
         setattr(db_obj, field, value)
 
+    db_obj.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(db_obj)
+    return db_obj
+
+
+def publish_article(db: Session, db_obj: Article) -> Article:
+    if db_obj.status == ArticleStatus.published:
+        return db_obj
+
+    now = datetime.now(timezone.utc)
+    db_obj.status = ArticleStatus.published
+    if db_obj.published_at is None:
+        db_obj.published_at = now
+    db_obj.updated_at = now
     db.commit()
     db.refresh(db_obj)
     return db_obj

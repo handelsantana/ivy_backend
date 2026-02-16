@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.api import router as api_router
@@ -8,6 +8,13 @@ app = FastAPI(
     title=settings.PROJECT_NAME,
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
 )
+
+
+@app.middleware("http")
+async def attach_request_user(request: Request, call_next):
+    user_id = request.headers.get("X-User-Id")
+    request.state.user = {"id": user_id.strip()} if user_id and user_id.strip() else None
+    return await call_next(request)
 
 if settings.cors_origins_list:
     app.add_middleware(
