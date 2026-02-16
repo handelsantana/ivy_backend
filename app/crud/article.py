@@ -47,7 +47,7 @@ def list_articles(
     if author_id:
         query = query.where(Article.author_id == author_id)
         count_query = count_query.where(Article.author_id == author_id)
-    elif published_only:
+    elif published_only and status is None:
         query = query.where(Article.status == ArticleStatus.published)
         count_query = count_query.where(Article.status == ArticleStatus.published)
 
