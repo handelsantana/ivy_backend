@@ -1,6 +1,6 @@
 """add article ownership/source fields and users table
 
-Revision ID: 0003_article_ownership_and_source
+Revision ID: 0003_article_ownership_src
 Revises: 0002_add_cover_image_key
 Create Date: 2026-02-16 00:00:00.000000
 """
@@ -8,7 +8,7 @@ Create Date: 2026-02-16 00:00:00.000000
 from alembic import op
 import sqlalchemy as sa
 
-revision = "0003_article_ownership_and_source"
+revision = "0003_article_ownership_src"
 down_revision = "0002_add_cover_image_key"
 branch_labels = None
 depends_on = None
